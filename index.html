@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Historia Clínica Inteligente</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        input, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+        button {
+            background: #28a745;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        table {
+            width: 100%;
+            margin-top: 30px;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #28a745;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        h2, h3 {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Historia Clínica Inteligente</h2>
+        <form id="historiaClinica">
+            <label>Nombre:</label>
+            <input type="text" id="nombre" required>
+
+            <label>Edad:</label>
+            <input type="number" id="edad" required>
+
+            <label>Condiciones médicas:</label>
+            <input type="text" id="condiciones" placeholder="Diabetes, hipertensión...">
+
+            <label>Antecedentes de cirugías previas:</label>
+            <input type="text" id="cirugias" placeholder="Ej: Apendicectomía, Hernioplastía...">
+
+            <label>Alergias:</label>
+            <input type="text" id="alergias" placeholder="Ej: Penicilina">
+
+            <label>Medicamentos actuales:</label>
+            <input type="text" id="medicamentos" placeholder="Ej: Metformina, Losartán">
+
+            <button type="submit">Guardar Historia Clínica</button>
+        </form>
+
+        <h3>Historias Clínicas Guardadas</h3>
+        <button onclick="exportarCSV()">Exportar a CSV</button>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Edad</th>
+                    <th>Condiciones</th>
+                    <th>Cirugías</th>
+                    <th>Alergias</th>
+                    <th>Medicamentos</th>
+                    <th>Fecha</th>
+                </tr>
+            </thead>
+            <tbody id="tablaHistorias"></tbody>
+        </table>
+    </div>
+
+    <script>
+        // Guardar historia clínica
+        document.getElementById("historiaClinica").addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const historia = {
+                nombre: document.getElementById("nombre").value,
+                edad: document.getElementById("edad").value,
+                condiciones: document.getElementById("condiciones").value,
+                cirugias: document.getElementById("cirugias").value,
+                alergias: document.getElementById("alergias").value,
+                medicamentos: document.getElementById("medicamentos").value
+            };
+
+            const res = await fetch("http://localhost:3000/api/historia", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(historia)
+            });
+
+            const data = await res.json();
+            alert(data.message);
+            document.getElementById("historiaClinica").reset();
+            cargarHistorias(); // actualizar tabla
+        });
+
+        // Cargar historias guardadas
+        async function cargarHistorias() {
+            const res = await fetch("http://localhost:3000/api/historias");
+            const historias = await res.json();
+
+            const tbody = document.getElementById("tablaHistorias");
+            tbody.innerHTML = ""; // limpiar tabla
+
+            if (historias.length === 0) {
+                const fila = document.createElement("tr");
+                fila.innerHTML = `<td colspan="8" style="text-align:center;">No hay registros aún</td>`;
+                tbody.appendChild(fila);
+                return;
+            }
+
+            historias.forEach(historia => {
+                const fila = document.createElement("tr");
+                fila.innerHTML = `
+                    <td>${historia.id}</td>
+                    <td>${historia.nombre}</td>
+                    <td>${historia.edad}</td>
+                    <td>${historia.condiciones}</td>
+                    <td>${historia.cirugias || ''}</td>
+                    <td>${historia.alergias}</td>
+                    <td>${historia.medicamentos}</td>
+                    <td>${new Date(historia.fecha).toLocaleString()}</td>
+                `;
+                tbody.appendChild(fila);
+            });
+        }
+
+        // Exportar a CSV
+        function exportarCSV() {
+            fetch("http://localhost:3000/api/historias")
+                .then(res => res.json())
+                .then(data => {
+                    if (!data || data.length === 0) {
+                        alert("No hay datos para exportar.");
+                        return;
+                    }
+
+                    const encabezados = ["ID", "Nombre", "Edad", "Condiciones", "Cirugías", "Alergias", "Medicamentos", "Fecha"];
+                    const filas = data.map(h => [
+                        h.id,
+                        h.nombre,
+                        h.edad,
+                        h.condiciones,
+                        h.cirugias || '',
+                        h.alergias,
+                        h.medicamentos,
+                        new Date(h.fecha).toLocaleString()
+                    ]);
+
+                    const csvContent = [encabezados, ...filas]
+                        .map(e => e.map(val => `"${(val || "").toString().replace(/"/g, '""')}"`).join(","))
+                        .join("\n");
+
+                    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+                    const link = document.createElement("a");
+                    link.href = URL.createObjectURL(blob);
+                    link.download = "historias_clinicas.csv";
+                    link.click();
+                })
+                .catch(err => {
+                    console.error("Error al exportar:", err);
+                    alert("Ocurrió un error al exportar los datos.");
+                });
+        }
+
+        // Cargar al iniciar
+        cargarHistorias();
+    </script>
+</body>
+</html>
