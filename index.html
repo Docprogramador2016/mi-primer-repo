@@ -144,10 +144,10 @@
                     <td>${historia.id}</td>
                     <td>${historia.nombre}</td>
                     <td>${historia.edad}</td>
-                    <td>${historia.condiciones}</td>
+                    <td>${historia.condiciones || ''}</td>
                     <td>${historia.cirugias || ''}</td>
-                    <td>${historia.alergias}</td>
-                    <td>${historia.medicamentos}</td>
+                    <td>${historia.alergias || ''}</td>
+                    <td>${historia.medicamentos || ''}</td>
                     <td>${new Date(historia.fecha).toLocaleString()}</td>
                 `;
                 tbody.appendChild(fila);
@@ -169,10 +169,10 @@
                         h.id,
                         h.nombre,
                         h.edad,
-                        h.condiciones,
+                        h.condiciones || '',
                         h.cirugias || '',
-                        h.alergias,
-                        h.medicamentos,
+                        h.alergias || '',
+                        h.medicamentos || '',
                         new Date(h.fecha).toLocaleString()
                     ]);
 
